@@ -10,15 +10,13 @@ actor "Пациент" as Patient
 actor "Администратор" as Administrator
 actor "Медицинский\nспециалист" as Doctor
 
-rectangle "Приём данны пациента,\n регистрация на прием" <<process>> as P1
-rectangle "Регистрация записи\nна приём" <<process>> as P2
+rectangle "Приём данных пациента,\nрегистрация на приём" <<process>> as P1
 rectangle "Оформление\nклиентского контракта" <<process>> as P3
 rectangle "Подтверждение\nзаписи специалисту" <<process>> as P4
 
-database "Журнал приёма пациентов\n(Excel)" <<store>> as DS1
-database "Контракты клиентов\n(PDF/скан на общем диске)" <<store>> as DS2
-database "Расписание специалистов\n(Excel)" <<store>> as DS3
-
+database "Журнал приёма пациентов\n(Excel)" as DS1
+database "Контракты клиентов\n(PDF/скан на общем диске)" as DS2
+database "Расписание специалистов\n(Excel)" as DS3
 
 Patient --> Administrator : Персональные и контактные данные
 Administrator --> P1 : ФИО, дата рождения,\nтелефон, e-mail
@@ -34,7 +32,6 @@ DS2 --> P3 : Шаблон контракта
 P1 --> P4 : Подтверждение записи
 DS1 --> P4 : Данные о записи
 P4 --> Doctor : Уведомление о записи\n(устно / по e-mail)
-
 
 note bottom of DS1 : ⚠ Нет контроля доступа\nНет аудита действий
 note bottom of DS2 : ⚠ Конфиденциальные данные\nбез шифрования

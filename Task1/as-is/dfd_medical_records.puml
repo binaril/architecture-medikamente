@@ -16,8 +16,8 @@ rectangle "Сканирование\nи сохранение" <<process>> as P3
 rectangle "Поиск и чтение\nмедкарты" <<process>> as P4
 rectangle "Оформление\nзаключения" <<process>> as P5
 
-database "Медицинские карты\n(Excel / бумага)" <<store>> as DS1
-database "Сканы документов\n(JPG, PDF, общий диск)" <<store>> as DS2
+database "Медицинские карты\n(Excel / бумага)" as DS1
+database "Сканы документов\n(JPG, PDF, общий диск)" as DS2
 
 Patient --> P1 : Жалобы, симптомы,\nхронические заболевания,\nадрес, место работы
 P1 --> Doctor : Анамнез пациента

@@ -17,10 +17,9 @@ rectangle "Выдача ТМЦ\nспециалисту" <<process>> as P4
 rectangle "Синхронизация\nс бухгалтерией" <<process>> as P5
 rectangle "Списание\nи инвентаризация" <<process>> as P6
 
-database "1С:Торговля и склад\n(файловый режим)" <<store>> as DS1
-database "1С:Бухгалтерия\nпредприятия" <<store>> as DS2
-database "Журнал закупок\n(Excel)" <<store>> as DS3
-
+database "1С:Торговля и склад\n(файловый режим)" as DS1
+database "1С:Бухгалтерия\nпредприятия" as DS2
+database "Журнал закупок\n(Excel)" as DS3
 
 P1 --> DS3 : Заявка на закупку
 Storekeeper --> P1 : Заказ товара
@@ -39,7 +38,6 @@ DS2 --> Accounting : Отчёты по ТМЦ
 DS1 --> P4 : Проверка наличия
 P4 --> DS1 : Расходная накладная\n(списание со склада)
 P4 --> Doctor : Выдача ТМЦ
-
 
 P6 --> DS1 : Акт списания /\nрезультаты инвентаризации
 
