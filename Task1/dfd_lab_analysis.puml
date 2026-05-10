@@ -1,0 +1,44 @@
+@startuml DFD_Lab_Analysis
+title DFD: Обработка лабораторных анализов (As-Is)
+
+skinparam rectangle {
+    BackgroundColor<<process>> LightSkyBlue
+    BorderColor<<process>> DodgerBlue
+}
+
+actor "Пациент" as Patient
+actor "Медицинский\nспециалист" as Doctor
+actor "Внешняя\nлаборатория" as Lab
+
+rectangle "Назначение\nанализов" <<process>> as P1
+rectangle "Забор\nбиоматериала" <<process>> as P2
+rectangle "Передача образцов\nв лабораторию" <<process>> as P3
+rectangle "Получение\nрезультатов" <<process>> as P4
+rectangle "Приобщение результатов\nк медкарте" <<process>> as P5
+rectangle "Интерпретация\nрезультатов" <<process>> as P6
+
+database "Результаты анализов\n(PDF, JPG, общий диск)" <<store>> as DS1
+database "Медицинские карты\n(Excel / бумага)" <<store>> as DS2
+
+Doctor --> P1 : Назначение\nанализов
+P1 --> Patient : Направление (бумага)
+
+Patient --> P2 : Биоматериал
+P2 --> P3 : Образец +\nнаправление
+
+P3 --> Lab : Образцы и\nперсональные данные\nпациента (бумага)
+Lab --> P4 : Результаты анализов\n(бумага / e-mail / портал)
+
+P4 --> DS1 : Скан результатов\n(PDF/JPG)
+P4 --> P5 : Результаты анализов
+P5 --> DS3 : Приобщение к медкарте
+
+DS1 --> P6 : Результаты анализов
+DS2 --> P6 : История болезни
+P6 --> Doctor : Интерпретация данных
+
+note bottom of DS1 : ⚠ Нет структурированного\nхранения результатов\nНет API с лабораторией
+note right of P3 : ⚠ Передача PII в лабораторию\nбез контроля и аудита
+note right of Lab : ⚠ Нет защищённого канала\nпередачи данных\nНет API-интеграции
+
+@enduml

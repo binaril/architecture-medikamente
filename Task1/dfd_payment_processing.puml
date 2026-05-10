@@ -1,0 +1,41 @@
+@startuml DFD_Payment_Processing
+title DFD: Обработка платежей (As-Is)
+
+skinparam rectangle {
+    BackgroundColor<<process>> LightSkyBlue
+    BorderColor<<process>> DodgerBlue
+}
+
+actor "Пациент" as Patient
+actor "Кассир" as Cashier
+actor "Налоговые\nорганы" as Tax
+
+rectangle "Проведение оплаты,\n выдача чека" <<process>> as P1
+rectangle "Учет платежей" <<process>> as P2
+rectangle "Процессинг\nплатежей" <<process>> as P3
+rectangle "Подготовка\nотчётности" <<process>> as P4
+
+database "Excel-учёт кассира\n(локальный файл)" <<store>> as DS1
+database "1С:Бухгалтерия\nпредприятия" <<store>> as DS2
+database "Журнал платежей\n(Excel, общий диск)" <<store>> as DS3
+
+Patient --> Cashier : Оплата (наличные\n/ банковская карта)
+Cashier --> P1 : Оплата (наличные\n/ банковская карта)
+
+
+Cashier --> P2 : Данные о платеже
+P2 --> DS1 : Запись в Excel\n(ручной ввод)
+P2 --> DS2 : Запись в 1С\n(ручной ввод)
+
+DS2 --> P3 : Данные о платежах
+P3 --> DS2 : Проводки,\nзарплаты, налоги
+P3 --> DS3 : Отчёт о платежах
+
+DS2 --> P4 : Финансовые данные
+P4 --> Tax : Налоговая\nотчётность
+
+note bottom of DS1 : ⚠ Двойной ввод данных\n— риск расхождений
+note bottom of DS2 : ⚠ Файловый режим 1С\nне масштабируется
+note right of P2 : ⚠ Ручной ввод без\nавтоматической сверки
+
+@enduml
