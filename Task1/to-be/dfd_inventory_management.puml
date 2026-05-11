@@ -1,0 +1,70 @@
+@startuml DFD_Inventory_Management
+title DFD: Управление товарно-материальными ценностями (To-Be)
+
+skinparam defaultTextAlignment center
+skinparam rectangle {
+    BackgroundColor<<process>> #BDD7EE
+    BorderColor<<process>> #2E75B6
+    BackgroundColor<<security>> #E2EFDA
+    BorderColor<<security>> #375623
+    FontStyle<<security>> bold
+}
+
+actor "Кладовщик\n[WAREHOUSE]" as Storekeeper
+actor "Медицинский\nспециалист\n[DOCTOR]" as Doctor
+actor "Бухгалтерия\n[ACCOUNTANT]" as Accounting
+
+rectangle "1. Заявка на\nзакупку ТМЦ\n[WAREHOUSE]" <<process>> as P1
+rectangle "2. Приёмка\nтовара\n[WAREHOUSE][AUDIT]" <<process>> as P2
+rectangle "3. Учёт ТМЦ\n[WAREHOUSE][AUDIT]" <<process>> as P3
+rectangle "4. Выдача ТМЦ\nспециалисту\n[WAREHOUSE][AUDIT]" <<process>> as P4
+rectangle "5. Синхронизация\nс бухгалтерией\n[ACCOUNTANT]" <<process>> as P5
+rectangle "6. Списание и\nинвентаризация\n[WAREHOUSE][AUDIT]" <<process>> as P6
+rectangle "Единая точка\nзаписи данных\n(без двойного ввода)" <<security>> as S1
+
+database "Система учёта ТМЦ\n(серверный режим)\n[AES-256][RBAC: WAREHOUSE][AUDIT]" as DS1
+database "Бухгалтерская система\n[AES-256][RBAC: ACCOUNTANT][AUDIT]" as DS2
+database "Журнал закупок\n[AES-256][RBAC: WAREHOUSE]" as DS3
+
+Storekeeper --> P1 : формирование заказа
+P1 --> DS3 : заявка на закупку\n[TLS 1.3/mTLS][AUDIT LOG]
+
+Storekeeper --> P2 : приёмка поставки\n+ накладная
+P2 --> S1 : данные о поставке
+S1 --> DS1 : приходная накладная\n[TLS 1.3/mTLS][AUDIT LOG]
+S1 --> DS3 : автозапись в журнал\n[TLS 1.3/mTLS]
+
+DS1 --> P3 : данные об остатках\n[TLS 1.3/mTLS]
+
+P3 --> P5 : данные о движении ТМЦ\n[TLS 1.3/mTLS]
+P5 --> DS2 : бухгалтерские проводки\n[mTLS между системами][AUDIT LOG]
+DS2 --> Accounting : отчёты по ТМЦ\n[TLS 1.3]
+
+DS1 --> P4 : проверка наличия\n[TLS 1.3/mTLS]
+P4 --> DS1 : расходная накладная\n[TLS 1.3/mTLS][AUDIT LOG]
+P4 --> Doctor : выдача ТМЦ
+
+Storekeeper --> P6 : инициация\nинвентаризации
+P6 --> DS1 : акт списания\n[TLS 1.3/mTLS][AUDIT LOG]
+
+note right of S1
+  МЕРА: единый источник данных.
+  Исключает двойной ввод Excel + 1С.
+  Все изменения — в одном audit trail.
+end note
+
+note bottom of DS1
+  МЕРА: серверный режим СУБД
+  (замена файлового режима 1С).
+  AES-256 at-rest, RBAC по ролям,
+  audit log каждой операции.
+  Поддерживает несколько филиалов.
+end note
+
+note bottom of DS2
+  МЕРА: mTLS между системами.
+  ACCOUNTANT — чтение/запись.
+  WAREHOUSE — только чтение итогов.
+end note
+
+@enduml

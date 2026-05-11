@@ -1,0 +1,65 @@
+@startuml DFD_Patient_Registration
+title DFD: Запись пациента на приём (To-Be)
+
+skinparam defaultTextAlignment center
+skinparam rectangle {
+    BackgroundColor<<process>> #BDD7EE
+    BorderColor<<process>> #2E75B6
+    BackgroundColor<<security>> #E2EFDA
+    BorderColor<<security>> #375623
+    FontStyle<<security>> bold
+}
+
+actor "Пациент" as Patient
+actor "Администратор\n[RECEPTIONIST]" as Administrator
+actor "Медицинский\nспециалист\n[DOCTOR]" as Doctor
+
+rectangle "1. Приём данных\nи регистрация\n[RECEPTIONIST]" <<process>> as P1
+rectangle "2. Оформление\nконтракта\n[RECEPTIONIST]" <<process>> as P2
+rectangle "3. Подтверждение\nзаписи\n[RECEPTIONIST]" <<process>> as P3
+rectangle "Фиксация согласия\nна обработку ПДн\n152-ФЗ ст.9" <<security>> as S1
+
+database "Журнал приёма\n[AES-256][RBAC][AUDIT]" as DS1
+database "Контракты клиентов\n[AES-256][RBAC]" as DS2
+database "Расписание\n[AES-256][RBAC]" as DS3
+database "Реестр согласий\n[AES-256][RBAC][AUDIT]" as DS4
+
+Patient --> Administrator : ФИО, телефон, e-mail\n[PII::IDENTITY, PII::CONTACT]
+
+Administrator --> S1 : данные для\nфиксации согласия
+S1 --> DS4 : согласие + timestamp\n[TLS 1.3/mTLS]
+
+Administrator --> P1 : данные пациента\n(UUID-псевдоним)\n[TLS 1.3]
+P1 --> DS3 : запрос расписания\n[TLS 1.3/mTLS]
+DS3 --> P1 : свободные слоты\n[TLS 1.3/mTLS]
+P1 --> DS1 : запись в журнал\n[TLS 1.3/mTLS][AUDIT LOG]
+
+Administrator --> P2 : подпись контракта
+DS2 --> P2 : шаблон контракта\n[TLS 1.3/mTLS]
+P2 --> DS2 : сохранение\n[TLS 1.3/mTLS]
+
+P1 --> P3 : подтверждение записи
+DS1 --> P3 : данные записи\n[TLS 1.3/mTLS]
+P3 --> Doctor : уведомление через\nзащищённый портал\n[TLS 1.3]
+
+note right of S1
+  МЕРА: согласие фиксируется
+  до начала обработки ПДн.
+  Поддерживает право отзыва
+  и удаления (152-ФЗ ст.21).
+end note
+
+note bottom of DS1
+  МЕРА: AES-256-GCM at-rest
+  Доступ только RECEPTIONIST.
+  Каждый SELECT/UPDATE — audit log.
+  Псевдоним пациента = UUID.
+end note
+
+note bottom of DS4
+  МЕРА: реестр согласий.
+  Версия формы + timestamp.
+  Trigged удаление ПДн при отзыве.
+end note
+
+@enduml

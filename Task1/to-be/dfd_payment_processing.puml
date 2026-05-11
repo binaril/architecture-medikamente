@@ -1,0 +1,68 @@
+@startuml DFD_Payment_Processing
+title DFD: Обработка платежей (To-Be)
+
+skinparam defaultTextAlignment center
+skinparam rectangle {
+    BackgroundColor<<process>> #BDD7EE
+    BorderColor<<process>> #2E75B6
+    BackgroundColor<<security>> #E2EFDA
+    BorderColor<<security>> #375623
+    FontStyle<<security>> bold
+}
+
+actor "Пациент" as Patient
+actor "Кассир\n[CASHIER]" as Cashier
+actor "Налоговые\nорганы" as Tax
+
+rectangle "1. Проведение оплаты\nи выдача чека\n[CASHIER][AUDIT]" <<process>> as P1
+rectangle "2. Учёт платежей\n[CASHIER][AUDIT]" <<process>> as P2
+rectangle "3. Процессинг\nплатежей\n[ACCOUNTANT]" <<process>> as P3
+rectangle "4. Подготовка\nотчётности\n[ACCOUNTANT]" <<process>> as P4
+rectangle "Токенизация\nданных карты\n[PCI DSS]" <<security>> as S1
+rectangle "Автосверка\nплатежей\n[reconciliation]" <<security>> as S2
+
+database "1С:Бухгалтерия\n[AES-256][RBAC][AUDIT]" as DS2
+database "Журнал платежей\n[AES-256][RBAC][AUDIT]" as DS3
+
+Patient --> Cashier : оплата (наличные\n/ банк. карта)
+Cashier --> S1 : данные карты\n[FINANCIAL::CARD]
+S1 --> P1 : токен (без PAN)\n[TLS 1.3]
+P1 --> Patient : фискальный чек
+
+Cashier --> P2 : данные о платеже\n[FINANCIAL::AMOUNT]\n[TLS 1.3]
+P2 --> DS2 : запись в систему\n[TLS 1.3/mTLS][AUDIT LOG]
+P2 --> DS3 : запись в журнал\n[TLS 1.3/mTLS][AUDIT LOG]
+
+DS2 --> S2 : данные для сверки\n[TLS 1.3/mTLS]
+DS3 --> S2 : данные для сверки\n[TLS 1.3/mTLS]
+S2 --> DS2 : подтверждение\nсогласованности
+
+DS2 --> P3 : данные о платежах\n[TLS 1.3/mTLS]
+P3 --> DS2 : проводки, зарплаты\n[TLS 1.3/mTLS]
+P3 --> DS3 : отчёт о платежах
+
+DS2 --> P4 : финансовые данные\n[TLS 1.3/mTLS]
+P4 --> Tax : налоговая отчётность\n[ГОСТ TLS / КриптоПро]
+
+note right of S1
+  МЕРА: токенизация (PCI DSS).
+  PAN карты не хранится в системе.
+  Хранится только токен
+  платёжного шлюза.
+end note
+
+note right of S2
+  МЕРА: автосверка.
+  Устраняет двойной ручной ввод.
+  Расхождение → алерт
+  в Victoria Metrics.
+end note
+
+note bottom of DS2
+  МЕРА: AES-256-GCM at-rest.
+  CASHIER — только запись.
+  ACCOUNTANT — чтение + проводки.
+  Каждая операция — audit log.
+end note
+
+@enduml

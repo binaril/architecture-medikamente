@@ -1,0 +1,45 @@
+@startuml DFD_Medical_Records
+title DFD: Ведение медицинских карт (As-Is)
+
+skinparam rectangle {
+    BackgroundColor<<process>> LightSkyBlue
+    BorderColor<<process>> DodgerBlue
+}
+
+actor "Пациент" as Patient
+actor "Медицинский\nспециалист" as Doctor
+actor "Административный\nсотрудник" as Admin
+
+rectangle "Сбор анамнеза\nи данных пациента" <<process>> as P1
+rectangle "Заполнение\nмедицинской карты" <<process>> as P2
+rectangle "Сканирование\nи сохранение" <<process>> as P3
+rectangle "Поиск и чтение\nмедкарты" <<process>> as P4
+rectangle "Оформление\nзаключения" <<process>> as P5
+
+database "Медицинские карты\n(Excel / бумага)" as DS1
+database "Сканы документов\n(JPG, PDF, общий диск)" as DS2
+
+Patient --> P1 : Жалобы, симптомы,\nхронические заболевания,\nадрес, место работы
+P1 --> Doctor : Анамнез пациента
+
+Doctor --> P2 : Осмотр, диагноз,\nназначения
+P2 --> DS1 : Запись в медкарту\n(вручную / Excel)
+DS1 --> P3 : Бумажные документы
+P3 --> DS2 : Скан (JPG/PDF)
+
+DS1 --> P4 : Медицинская карта
+DS2 --> P4 : Сканы документов
+P4 --> Doctor : История болезни\nи назначения
+
+Doctor --> P5 : Диагноз и рекомендации
+P5 --> DS1 : Заключение в карте
+P5 --> Patient : Заключение (бумага\n/ скан)
+
+Admin --> DS1 : Доступ к медкартам\n(без ограничений)
+Admin --> DS2 : Доступ к сканам\n(без ограничений)
+
+note bottom of DS1 : ⚠ Нет разграничения доступа\nЛюбой сотрудник может\nпрочитать/изменить данные
+note bottom of DS2 : ⚠ Конфиденциальные данные\nбез шифрования и аудита
+note right of P1 : ⚠ PII и медицинские данные\nобрабатываются вручную\nбез защиты
+
+@enduml

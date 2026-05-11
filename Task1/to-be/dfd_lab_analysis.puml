@@ -1,0 +1,72 @@
+@startuml DFD_Lab_Analysis
+title DFD: Обработка лабораторных анализов (To-Be)
+
+skinparam defaultTextAlignment center
+skinparam rectangle {
+    BackgroundColor<<process>> #BDD7EE
+    BorderColor<<process>> #2E75B6
+    BackgroundColor<<security>> #E2EFDA
+    BorderColor<<security>> #375623
+    FontStyle<<security>> bold
+}
+
+actor "Пациент" as Patient
+actor "Медицинский\nспециалист\n[DOCTOR]" as Doctor
+actor "Внешняя\nлаборатория" as Lab
+
+rectangle "1. Назначение\nанализов\n[DOCTOR][AUDIT]" <<process>> as P1
+rectangle "2. Забор\nбиоматериала\n[DOCTOR]" <<process>> as P2
+rectangle "3. Передача\nв лабораторию\n[AUDIT]" <<process>> as P3
+rectangle "4. Получение\nрезультатов\n[DOCTOR][AUDIT]" <<process>> as P4
+rectangle "5. Приобщение\nк медкарте\n[DOCTOR][AUDIT]" <<process>> as P5
+rectangle "6. Интерпретация\n[ABAC: treating_physician]" <<process>> as P6
+
+rectangle "Псевдонимизация\nФИО -> order_id" <<security>> as S1
+rectangle "Договор-поручение\nобработки ПДн\n152-ФЗ ст.6 ч.3" <<security>> as S2
+
+database "Результаты анализов\n[AES-256* отд.ключ]\n[RBAC: DOCTOR only][AUDIT]" as DS1
+database "Медицинские карты\n[AES-256* отд.ключ]\n[RBAC: DOCTOR only][AUDIT]" as DS2
+
+Doctor --> P1 : назначение анализов\n[MEDICAL::LAB_ORDER]
+P1 --> Patient : направление через\nпортал [TLS 1.3]
+
+Patient --> P2 : биоматериал
+P2 --> S1 : данные пациента\nдля передачи в лаб.
+S1 --> P3 : order_id + штрихкод\n(ФИО не передаётся)
+
+S2 --> Lab : правовое основание\nобработки ПДн
+P3 --> Lab : order_id + тип анализа\n+ биоматериал (штрихкод)\n[mTLS + шифрование payload]\n[AUDIT LOG]
+
+Lab --> P4 : результаты по order_id\n(без ФИО)\n[mTLS + шифрование payload]\n[AUDIT LOG]
+
+P4 --> DS1 : сохранение результатов\n[TLS 1.3/mTLS]\n[MEDICAL::LAB_RESULT][AES-256*]
+P4 --> P5 : order_id + результаты
+
+P5 --> DS2 : привязка к медкарте\n(раскрытие псевдонима)\n[TLS 1.3/mTLS][AUDIT LOG]
+
+DS1 --> P6 : результаты анализов\n[Vault дешифровка]
+DS2 --> P6 : история болезни
+P6 --> Doctor : интерпретация\nчерез защищённый портал
+
+note right of S1
+  МЕРА: псевдонимизация.
+  Лаборатория не получает ФИО.
+  Маппинг order_id <-> patient_id
+  хранится только внутри клиники.
+end note
+
+note right of S2
+  МЕРА: договор-поручение (152-ФЗ).
+  Лаборатория — уполномоченный
+  оператор ПДн. Объём данных —
+  минимально необходимый.
+end note
+
+note bottom of DS1
+  МЕРА: отдельный ключ для
+  MEDICAL::LAB_RESULT (Vault HSM).
+  Доступ: только DOCTOR + ABAC.
+  Retention: результаты — 5 лет.
+end note
+
+@enduml

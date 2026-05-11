@@ -1,0 +1,48 @@
+@startuml DFD_Inventory_Management
+title DFD: Управление товарно-материальными ценностями (As-Is)
+
+skinparam rectangle {
+    BackgroundColor<<process>> LightSkyBlue
+    BorderColor<<process>> DodgerBlue
+}
+
+actor "Кладовщик" as Storekeeper
+actor "Медицинский\nспециалист" as Doctor
+actor "Бухгалтерия" as Accounting
+
+rectangle "Заявка на\nзакупку ТМЦ" <<process>> as P1
+rectangle "Приёмка товара\nна склад" <<process>> as P2
+rectangle "Учёт ТМЦ\nв 1С" <<process>> as P3
+rectangle "Выдача ТМЦ\nспециалисту" <<process>> as P4
+rectangle "Синхронизация\nс бухгалтерией" <<process>> as P5
+rectangle "Списание\nи инвентаризация" <<process>> as P6
+
+database "1С:Торговля и склад\n(файловый режим)" as DS1
+database "1С:Бухгалтерия\nпредприятия" as DS2
+database "Журнал закупок\n(Excel)" as DS3
+
+P1 --> DS3 : Заявка на закупку
+Storekeeper --> P1 : Заказ товара
+Storekeeper --> P2 : Поставка ТМЦ\n+ накладная
+Storekeeper --> P6 : Списание и инвентаризация
+
+P2 --> DS1 : Приходная\nнакладная в 1С
+P2 --> DS3 : Запись в журнал\n(вручную)
+
+DS1 --> P3 : Данные об изменении остатков
+
+P3 --> P5 : Данные о движении ТМЦ
+P5 --> DS2 : Бухгалтерские проводки\n(интеграция 1С-1С)
+DS2 --> Accounting : Отчёты по ТМЦ
+
+DS1 --> P4 : Проверка наличия
+P4 --> DS1 : Расходная накладная\n(списание со склада)
+P4 --> Doctor : Выдача ТМЦ
+
+P6 --> DS1 : Акт списания /\nрезультаты инвентаризации
+
+note bottom of DS1 : ⚠ Файловый режим 1С\nне поддерживает\nмасштабирование
+note bottom of DS3 : ⚠ Дублирование данных\nв Excel и 1С
+note right of P2 : ⚠ Ручной ввод данных\nриск расхождений
+
+@enduml
